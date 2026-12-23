@@ -1,0 +1,97 @@
+name: Windows Desktop Portable
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  GO_VERSION: "1.26"
+  NODE_VERSION: "22"
+
+jobs:
+  build-windows-desktop:
+    runs-on: windows-latest
+    env:
+      CGO_ENABLED: "1"
+      EDITION: lite
+      GOLANG_PROTOBUF_REGISTRATION_CONFLICT: warn
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-go@v6
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache: true
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install Wails CLI
+        shell: bash
+        run: |
+          go install github.com/wailsapp/wails/v2/cmd/wails@latest
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+
+      - name: Prepare SQLite headers
+        shell: bash
+        run: |
+          mkdir -p _sqlite_headers
+          curl -fsSL https://raw.githubusercontent.com/mattn/go-sqlite3/v1.14.22/sqlite3-binding.h -o _sqlite_headers/sqlite3.h
+          curl -fsSL https://raw.githubusercontent.com/mattn/go-sqlite3/v1.14.22/sqlite3ext.h -o _sqlite_headers/sqlite3ext.h
+          echo "SQLITE_HEADER_DIR=$(cygpath -m "$PWD/_sqlite_headers")" >> "$GITHUB_ENV"
+
+      - name: Generate Wails bindings
+        shell: bash
+        run: |
+          export CGO_CFLAGS="-Wno-deprecated-declarations -I${SQLITE_HEADER_DIR}"
+          cd cmd/desktop
+          wails generate module
+
+      - name: Build frontend
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run build
+
+      - name: Build desktop exe
+        shell: bash
+        run: |
+          export CGO_CFLAGS="-Wno-deprecated-declarations -I${SQLITE_HEADER_DIR}"
+          eval "$(./scripts/get_version.sh env)"
+          LDFLAGS="$(./scripts/get_version.sh ldflags) -X 'google.golang.org/protobuf/reflect/protoregistry.conflictPolicy=warn'"
+          cd cmd/desktop
+          wails build -clean -skipbindings -s -tags "sqlite_fts5" -platform windows/amd64 -ldflags="${LDFLAGS}" -o "WeKnora Lite.exe"
+
+      - name: Stage portable app
+        shell: bash
+        run: |
+          set -euo pipefail
+          STAGE="WeKnora-Lite-App_v0.9.1_windows_amd64"
+          mkdir -p "${STAGE}/config" "${STAGE}/migrations/sqlite" "${STAGE}/web" "${STAGE}/jieba_dict"
+          cp "cmd/desktop/build/bin/WeKnora Lite.exe" "${STAGE}/"
+          cp .env.lite.example "${STAGE}/.env"
+          cp -r config/* "${STAGE}/config/"
+          cp -r migrations/sqlite/* "${STAGE}/migrations/sqlite/"
+          cp -r frontend/dist/* "${STAGE}/web/"
+          JIEBA_DIR="$(cygpath -u "$(go list -m -f '{{.Dir}}' github.com/yanyiwu/gojieba)")/deps/cppjieba/dict"
+          cp "${JIEBA_DIR}"/jieba.dict.utf8 "${STAGE}/jieba_dict/"
+          cp "${JIEBA_DIR}"/hmm_model.utf8 "${STAGE}/jieba_dict/"
+          cp "${JIEBA_DIR}"/user.dict.utf8 "${STAGE}/jieba_dict/"
+          cp "${JIEBA_DIR}"/idf.utf8 "${STAGE}/jieba_dict/"
+          cp "${JIEBA_DIR}"/stop_words.utf8 "${STAGE}/jieba_dict/"
+          echo "=== staged files ==="
+          find "${STAGE}" -maxdepth 2 -type f | wc -l
+          du -sh "${STAGE}"
+          powershell -NoProfile -Command "Compress-Archive -Path '${STAGE}' -DestinationPath '${STAGE}_portable.zip' -Force"
+
+      - name: Upload portable zip
+        uses: actions/upload-artifact@v7
+        with:
+          name: weknora-windows-desktop-portable
+          path: WeKnora-Lite-App_v0.9.1_windows_amd64_portable.zip
+          retention-days: 3
