@@ -47,9 +47,15 @@ jobs:
 
       - name: Setup Rust
         uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-gnu
 
       - name: Build anydoc static library
         shell: bash
+        env:
+          TARGET: x86_64-pc-windows-gnu
+          CARGO_TARGET_X86_64_PC_WINDOWS_GNU_LINKER: gcc
+          CC_x86_64_pc_windows_gnu: gcc
         run: |
           ./scripts/build-anydoc-lib.sh
 
@@ -70,6 +76,7 @@ jobs:
         shell: bash
         run: |
           export CGO_CFLAGS="-Wno-deprecated-declarations -I${SQLITE_HEADER_DIR}"
+          export CGO_LDFLAGS="-ladvapi32 -lbcrypt -lcfgmgr32 -lcomdlg32 -ldwmapi -lgdi32 -limm32 -lntdll -lole32 -loleaut32 -lpsapi -lshell32 -lshlwapi -luser32 -luserenv -lwinspool -lws2_32"
           eval "$(./scripts/get_version.sh env)"
           LDFLAGS="$(./scripts/get_version.sh ldflags) -X 'google.golang.org/protobuf/reflect/protoregistry.conflictPolicy=warn'"
           cd cmd/desktop
