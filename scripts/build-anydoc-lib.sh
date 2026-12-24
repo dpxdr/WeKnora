@@ -25,6 +25,7 @@ case "$target" in
   x86_64-apple-darwin) lib_dir=darwin_amd64 ;;
   aarch64-apple-darwin) lib_dir=darwin_arm64 ;;
   x86_64-pc-windows-msvc) lib_dir=windows_amd64 ;;
+  x86_64-pc-windows-gnu) lib_dir=windows_amd64 ;;
   x86_64-unknown-linux-gnu) lib_dir=linux_amd64_gnu ;;
   aarch64-unknown-linux-gnu) lib_dir=linux_arm64_gnu ;;
   x86_64-unknown-linux-musl) lib_dir=linux_amd64_musl ;;
@@ -38,6 +39,7 @@ esac
 
 case "$target" in
   *windows-msvc) lib_name=anydoc_go.lib ;;
+  *windows-gnu) lib_name=libanydoc_go.a ;;
   *) lib_name=libanydoc_go.a ;;
 esac
 
