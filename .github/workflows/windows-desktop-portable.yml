@@ -45,6 +45,14 @@ jobs:
           curl -fsSL https://raw.githubusercontent.com/mattn/go-sqlite3/v1.14.22/sqlite3ext.h -o _sqlite_headers/sqlite3ext.h
           echo "SQLITE_HEADER_DIR=$(cygpath -m "$PWD/_sqlite_headers")" >> "$GITHUB_ENV"
 
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Build anydoc static library
+        shell: bash
+        run: |
+          ./scripts/build-anydoc-lib.sh
+
       - name: Generate Wails bindings
         shell: bash
         run: |
@@ -65,7 +73,7 @@ jobs:
           eval "$(./scripts/get_version.sh env)"
           LDFLAGS="$(./scripts/get_version.sh ldflags) -X 'google.golang.org/protobuf/reflect/protoregistry.conflictPolicy=warn'"
           cd cmd/desktop
-          wails build -clean -skipbindings -s -tags "sqlite_fts5" -platform windows/amd64 -ldflags="${LDFLAGS}" -o "WeKnora Lite.exe"
+          wails build -clean -skipbindings -s -tags "sqlite_fts5 anydoc" -platform windows/amd64 -ldflags="${LDFLAGS}" -o "WeKnora Lite.exe"
 
       - name: Stage portable app
         shell: bash
