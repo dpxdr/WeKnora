@@ -365,3 +365,10 @@ replace go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelg
 // The anydoc Go bindings are not published yet (firecrawl/anydoc#30 is still
 // open), so they are vendored. Drop this replace once upstream tags go/vX.Y.Z.
 replace github.com/firecrawl/anydoc/go => ./third_party/anydoc-go
+
+// Desktop Windows: WebView2's MoveFocus can fail with E_INVALIDARG while the
+// window is temporarily disabled by the native file dialog. go-webview2's
+// errorCallback would os.Exit(1), closing the app when the picker closes.
+// Use the patched fork (equivalent to wailsapp/go-webview2#41) so a refused
+// focus request is logged instead of terminating the process.
+replace github.com/wailsapp/go-webview2 => github.com/dpxdr/go-webview2 v0.0.0-20261229025344-b6c43c209ab9
