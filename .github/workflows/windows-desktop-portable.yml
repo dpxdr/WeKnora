@@ -46,6 +46,12 @@ jobs:
           echo "SQLITE_HEADER_DIR=$(cygpath -m "$PWD/_sqlite_headers")" >> "$GITHUB_ENV"
 
 
+      - name: Update Go module checksums
+        shell: bash
+        run: |
+          export CGO_CFLAGS="-Wno-deprecated-declarations -I${SQLITE_HEADER_DIR}"
+          go mod tidy
+
       - name: Generate Wails bindings
         shell: bash
         run: |
