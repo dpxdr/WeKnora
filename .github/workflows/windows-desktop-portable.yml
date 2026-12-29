@@ -1,4 +1,4 @@
-name: Windows Desktop Portable
+﻿name: Windows Desktop Portable
 
 on:
   workflow_dispatch:
@@ -84,7 +84,7 @@ jobs:
         run: |
           export CGO_CFLAGS="-Wno-deprecated-declarations -I${SQLITE_HEADER_DIR}"
           eval "$(./scripts/get_version.sh env)"
-          LDFLAGS="$(./scripts/get_version.sh ldflags) -X 'google.golang.org/protobuf/reflect/protoregistry.conflictPolicy=warn' -extldflags '-ladvapi32 -lbcrypt -lcfgmgr32 -lcomdlg32 -ldwmapi -lgdi32 -limm32 -lntdll -lole32 -loleaut32 -lpsapi -lshell32 -lshlwapi -luser32 -luserenv -lwinspool -lws2_32'"
+          LDFLAGS="$(./scripts/get_version.sh ldflags) -X 'google.golang.org/protobuf/reflect/protoregistry.conflictPolicy=warn' -extldflags '-ladvapi32 -lbcrypt -lcfgmgr32 -lcomdlg32 -ldwmapi -lgdi32 -limm32 -lsynchronization -lntdll -lole32 -loleaut32 -lpsapi -lshell32 -lshlwapi -luser32 -luserenv -lwinspool -lws2_32'"
           cd cmd/desktop
           wails build -clean -skipbindings -s -tags "sqlite_fts5 anydoc" -platform windows/amd64 -ldflags="${LDFLAGS}" -o "WeKnora Lite.exe"
 
